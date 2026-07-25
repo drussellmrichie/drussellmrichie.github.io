@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Whistle to Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#EDEFF2;
+    --panel:#E3E7EC;
+    --ink:#16202B;
+    --ink-mid:#55636F;
+    --grid:#C7CFD8;
+    --grid-strong:#A8B4C0;
+    --signal:#D6336C;
+    --quant:#1B7F79;
+    --warn:#B45309;
+    --rule:#CBD3DB;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--ground);
+    color:var(--ink);
+    font-family:"IBM Plex Sans Condensed",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.35;
+    -webkit-text-size-adjust:100%;
+    padding:0 0 env(safe-area-inset-bottom);
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px 48px}
+
+  header{border-bottom:1px solid var(--ink);padding-bottom:8px;margin-bottom:14px}
+  h1{
+    font-size:26px;font-weight:700;letter-spacing:-.01em;margin:0;
+    display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  }
+  h1 .band{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;
+    font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-mid);
+  }
+
+  .banner{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;
+    background:#FDF0D5;border:1px solid var(--warn);color:#7C3D09;
+    padding:8px 10px;margin-bottom:12px;display:none;
+  }
+  .banner.show{display:block}
+
+  fieldset{border:none;margin:0;padding:0}
+  .controls{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:1px;
+    background:var(--rule);border:1px solid var(--rule);margin-bottom:14px;
+  }
+  .ctl{background:var(--panel);padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+  .ctl.wide{grid-column:1 / -1}
+  label,.lbl{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;
+    font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-mid);
+  }
+  .seg{display:flex;gap:1px;background:var(--grid-strong)}
+  .seg button{
+    flex:1;appearance:none;border:none;background:var(--ground);color:var(--ink-mid);
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;padding:7px 4px;
+    cursor:pointer;
+  }
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+  .seg button:focus-visible{outline:2px solid var(--signal);outline-offset:-2px}
+
+  .num{display:flex;align-items:center;gap:8px}
+  input[type=number]{
+    width:100%;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:16px;
+    padding:6px 8px;border:1px solid var(--grid-strong);background:var(--ground);color:var(--ink);
+    border-radius:0;
+  }
+  .tap{
+    appearance:none;border:1px solid var(--ink);background:transparent;color:var(--ink);
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;padding:7px 10px;cursor:pointer;
+    white-space:nowrap;
+  }
+  .tap:active{background:var(--ink);color:var(--ground)}
+
+  #record{
+    width:100%;appearance:none;border:1px solid var(--ink);background:var(--ink);color:var(--ground);
+    font-family:"IBM Plex Sans Condensed",sans-serif;font-size:19px;font-weight:600;letter-spacing:.02em;
+    padding:16px;cursor:pointer;margin-bottom:10px;
+  }
+  #record[data-state="recording"]{background:var(--signal);border-color:var(--signal)}
+  #record[data-state="counting"]{background:var(--ground);color:var(--ink)}
+  #record:disabled{opacity:.5;cursor:default}
+
+  .status{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;color:var(--ink-mid);
+    display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:1.2em;
+  }
+  .status b{color:var(--ink);font-weight:500}
+
+  .scope{position:relative;border:1px solid var(--ink);background:#F7F8FA;margin-bottom:6px}
+  canvas{display:block;width:100%;height:250px;touch-action:none}
+  .legend{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10px;color:var(--ink-mid);
+    display:flex;gap:14px;margin-bottom:18px;letter-spacing:.04em;
+  }
+  .legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px}
+  .legend .s{background:var(--signal)}
+  .legend .q{background:var(--quant);height:8px}
+
+  h2{
+    font-size:12px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:500;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mid);
+    border-bottom:1px solid var(--rule);padding-bottom:5px;margin:0 0 9px;
+  }
+  section{margin-bottom:22px}
+  .out{
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.5px;line-height:1.5;
+    background:var(--panel);border:1px solid var(--rule);padding:10px;
+    white-space:pre;overflow-x:auto;color:var(--ink);margin:0;
+  }
+  .empty{color:var(--ink-mid);font-style:italic;white-space:normal}
+  .row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+  .row button{
+    appearance:none;border:1px solid var(--ink);background:transparent;color:var(--ink);
+    font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;padding:9px 13px;cursor:pointer;
+  }
+  .row button:active{background:var(--ink);color:var(--ground)}
+  .row button:disabled{opacity:.4;cursor:default}
+  .note{font-size:13px;color:var(--ink-mid);margin-top:8px;line-height:1.45}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Whistle to Notes <span class="band">pitch tracker &middot; runs on device</span></h1>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<fieldset class="controls">
+  <div class="ctl">
+    <span class="lbl">Source</span>
+    <div class="seg" role="group" id="segSource">
+      <button type="button" data-v="whistle" aria-pressed="true">Whistle</button>
+      <button type="button" data-v="hum" aria-pressed="false">Hum</button>
+    </div>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Timing</span>
+    <div class="seg" role="group" id="segTiming">
+      <button type="button" data-v="click" aria-pressed="true">To click</button>
+      <button type="button" data-v="free" aria-pressed="false">Free</button>
+    </div>
+  </div>
+  <div class="ctl">
+    <label for="bpm">Tempo (BPM)</label>
+    <div class="num">
+      <input type="number" id="bpm" value="90" min="30" max="240" step="1" inputmode="numeric">
+      <button type="button" class="tap" id="tapTempo">Tap</button>
+    </div>
+  </div>
+  <div class="ctl">
+    <span class="lbl">Quantize to</span>
+    <div class="seg" role="group" id="segGrid">
+      <button type="button" data-v="1" aria-pressed="false">1/4</button>
+      <button type="button" data-v="2" aria-pressed="true">1/8</button>
+      <button type="button" data-v="4" aria-pressed="false">1/16</button>
+    </div>
+  </div>
+  <div class="ctl">
+    <label for="countin">Count-in bars</label>
+    <input type="number" id="countin" value="1" min="0" max="4" step="1" inputmode="numeric">
+  </div>
+  <div class="ctl">
+    <span class="lbl">Write out</span>
+    <div class="seg" role="group" id="segOct">
+      <button type="button" data-v="0" aria-pressed="false">As heard</button>
+      <button type="button" data-v="-12" aria-pressed="true">8vb</button>
+      <button type="button" data-v="-24" aria-pressed="false">15vb</button>
+    </div>
+  </div>
+</fieldset>
+
+<button id="record" type="button" data-state="idle">Start recording</button>
+<div class="status"><span id="statusLeft">Ready</span><span id="statusRight"></span></div>
+
+<div class="scope"><canvas id="scope"></canvas></div>
+<div class="legend">
+  <span><i class="s"></i>detected pitch</span>
+  <span><i class="q"></i>written note</span>
+</div>
+
+<section>
+  <h2>Notes</h2>
+  <pre class="out empty" id="noteList">Nothing recorded yet. Set a tempo, tap Start recording, whistle after the count-in.</pre>
+  <div class="row">
+    <button id="dlMidi" disabled>Download MIDI</button>
+    <button id="dlWav" disabled>Download recording</button>
+  </div>
+</section>
+
+<section>
+  <h2>ABC notation</h2>
+  <pre class="out empty" id="abcOut">Paste this into any ABC renderer, or import it into MuseScore.</pre>
+  <div class="row">
+    <button id="copyAbc" disabled>Copy ABC</button>
+  </div>
+  <p class="note">Tuning offset and detected tempo are reported above the note list. If the trace looks right but the notes are wrong, adjust the quantize grid rather than re-recording.</p>
+</section>
+
+</div>
+
+<script>
+"use strict";
+
+/* ---------- element refs ---------- */
+const $ = id => document.getElementById(id);
+const recordBtn=$("record"), statusL=$("statusLeft"), statusR=$("statusRight");
+const canvas=$("scope"), ctx=canvas.getContext("2d");
+const noteListEl=$("noteList"), abcEl=$("abcOut"), banner=$("banner");
+const dlMidiBtn=$("dlMidi"), dlWavBtn=$("dlWav"), copyAbcBtn=$("copyAbc");
+
+/* ---------- settings ---------- */
+const S = { source:"whistle", timing:"click", grid:2, octave:-12 };
+
+function wireSeg(id, key, cast){
+  $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    [...e.currentTarget.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed", String(x===b)));
+    S[key] = cast ? cast(b.dataset.v) : b.dataset.v;
+  });
+}
+wireSeg("segSource","source");
+wireSeg("segTiming","timing");
+wireSeg("segGrid","grid",Number);
+wireSeg("segOct","octave",Number);
+
+/* tap tempo */
+let taps=[];
+$("tapTempo").addEventListener("click", ()=>{
+  const now=performance.now();
+  if(taps.length && now-taps[taps.length-1] > 2500) taps=[];
+  taps.push(now);
+  if(taps.length>=2){
+    const spans=[]; for(let i=1;i<taps.length;i++) spans.push(taps[i]-taps[i-1]);
+    const mean=spans.reduce((a,b)=>a+b,0)/spans.length;
+    $("bpm").value = Math.max(30, Math.min(240, Math.round(60000/mean)));
+  }
+  if(taps.length>8) taps.shift();
+});
+
+function micBlockReason(){
+  if(!window.isSecureContext) return "insecure";
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return "unsupported";
+  // A cross-origin iframe cannot use the mic unless the parent page delegates it
+  // via Permissions Policy. Detect that up front instead of failing at record time.
+  try{
+    const fp=document.featurePolicy||document.permissionsPolicy;
+    if(fp && typeof fp.allowsFeature==="function" && !fp.allowsFeature("microphone")) return "framed";
+  }catch(e){}
+  if(window.self!==window.top) return "maybe-framed";
+  return null;
+}
+const MSG={
+  insecure:"This page needs HTTPS to reach the microphone. Serve it over https:// or from localhost.",
+  unsupported:"This browser does not expose getUserMedia. Try Chrome or Firefox.",
+  framed:"The microphone is blocked because this page is embedded in another site. Download the file and host it yourself \u2014 GitHub Pages works.",
+  "maybe-framed":"This page is running inside a frame, which usually blocks microphone access. If recording fails, download the file and open it from your own HTTPS host."
+};
+(function(){
+  const r=micBlockReason();
+  if(r){ banner.textContent=MSG[r]; banner.classList.add("show"); }
+})();
+
+/* ---------- analysis constants ---------- */
+const AR = 11025;                 // analysis sample rate
+const BAND = { whistle:[500,4000], hum:[75,700] };
+const WIN  = { whistle:512,       hum:1024 };
+const HOP  = 128;
+const SPLIT_CENTS = 65;           // pitch change that starts a new note
+const SPLIT_FRAMES = 4;           // frames it must persist
+const MIN_NOTE_MS = 70;
+
+/* ---------- FFT ---------- */
+const fftCache = new Map();
+function getFFT(n){
+  if(fftCache.has(n)) return fftCache.get(n);
+  const levels = Math.round(Math.log2(n));
+  const cos=new Float32Array(n/2), sin=new Float32Array(n/2);
+  for(let i=0;i<n/2;i++){ cos[i]=Math.cos(2*Math.PI*i/n); sin[i]=Math.sin(2*Math.PI*i/n); }
+  const rev=new Uint32Array(n);
+  for(let i=0;i<n;i++){ let x=i,r=0; for(let j=0;j<levels;j++){ r=(r<<1)|(x&1); x>>=1; } rev[i]=r; }
+  const f=(re,im)=>{
+    for(let i=0;i<n;i++){ const j=rev[i]; if(j>i){ let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t; } }
+    for(let size=2;size<=n;size*=2){
+      const half=size>>1, step=n/size;
+      for(let i=0;i<n;i+=size){
+        for(let j=i,k=0;j<i+half;j++,k+=step){
+          const l=j+half;
+          const tre=re[l]*cos[k]+im[l]*sin[k];
+          const tim=-re[l]*sin[k]+im[l]*cos[k];
+          re[l]=re[j]-tre; im[l]=im[j]-tim;
+          re[j]+=tre;      im[j]+=tim;
+        }
+      }
+    }
+  };
+  fftCache.set(n,f); return f;
+}
+function hann(n){ const w=new Float32Array(n); for(let i=0;i<n;i++) w[i]=0.5-0.5*Math.cos(2*Math.PI*i/(n-1)); return w; }
+
+/* ---------- frame-wise pitch estimation ---------- */
+function trackPitch(x, sr, source){
+  const N=WIN[source], hop=HOP, w=hann(N), fft=getFFT(N);
+  const [fLo,fHi]=BAND[source];
+  const kLo=Math.max(2, Math.floor(fLo*N/sr)), kHi=Math.min(N/2-2, Math.ceil(fHi*N/sr));
+  const re=new Float32Array(N), im=new Float32Array(N), mag=new Float32Array(N/2);
+  const frames=[];
+  const ENV=256; // short RMS window: resolves gaps between repeated notes
+  for(let off=0; off+N<=x.length; off+=hop){
+    for(let i=0;i<N;i++){ const v=x[off+i]; re[i]=v*w[i]; im[i]=0; }
+    let rms=0, c=off+(N>>1)-(ENV>>1);
+    for(let i=0;i<ENV;i++){ const v=x[Math.max(0,Math.min(x.length-1,c+i))]; rms+=v*v; }
+    rms=Math.sqrt(rms/ENV);
+    fft(re,im);
+    let sum=0;
+    for(let k=0;k<N/2;k++){ const m=Math.sqrt(re[k]*re[k]+im[k]*im[k]); mag[k]=m; sum+=m; }
+
+    // hum: harmonic product spectrum kills octave errors from weak fundamentals
+    let score=mag, kMax=kHi;
+    if(source==="hum"){
+      const h=new Float32Array(N/2); kMax=Math.min(kHi, Math.floor(N/6));
+      for(let k=0;k<kMax;k++) h[k]=mag[k]*mag[2*k]*mag[3*k];
+      score=h;
+    }
+    let kp=-1, best=0;
+    for(let k=kLo;k<=kMax;k++) if(score[k]>best){ best=score[k]; kp=k; }
+
+    let f0=0, prom=0;
+    if(kp>0){
+      // parabolic interpolation on log magnitude of the true spectrum
+      const a=Math.log(mag[kp-1]+1e-12), b=Math.log(mag[kp]+1e-12), c=Math.log(mag[kp+1]+1e-12);
+      const den=(a-2*b+c);
+      const d = den!==0 ? 0.5*(a-c)/den : 0;
+      f0=(kp+Math.max(-1,Math.min(1,d)))*sr/N;
+      prom = mag[kp]/(sum/(N/2)+1e-12);
+    }
+    frames.push({ t:(off+N/2)/sr, f0, rms, prom });
+  }
+  return frames;
+}
+
+function voice(frames){
+  const rmsSorted=frames.map(f=>f.rms).sort((a,b)=>a-b);
+  const peak = rmsSorted[Math.floor(rmsSorted.length*0.95)] || 1;
+  // gate on level relative to the loudest part of the take, plus spectral peakiness.
+  // do NOT threshold off a low percentile: a take that is mostly whistling has no
+  // silent percentile to measure, and the gate would reject the whole recording.
+  const thr = Math.max(peak*0.08, 1e-4);
+  for(const f of frames){
+    f.voiced = f.f0>0 && f.rms>thr && f.prom>8;
+    f.m = f.voiced ? 69+12*Math.log2(f.f0/440) : NaN;
+  }
+  // median filter over a 5-frame window, ignoring unvoiced
+  const m=frames.map(f=>f.m);
+  for(let i=0;i<frames.length;i++){
+    if(!frames[i].voiced) continue;
+    const buf=[];
+    for(let j=Math.max(0,i-2);j<=Math.min(frames.length-1,i+2);j++) if(!isNaN(m[j])) buf.push(m[j]);
+    buf.sort((a,b)=>a-b);
+    frames[i].m = buf[buf.length>>1];
+  }
+  return frames;
+}
+
+/* whistling is never at A=440; find the global offset that best explains the notes */
+function tuningOffset(frames){
+  const v=frames.filter(f=>f.voiced).map(f=>f.m);
+  if(v.length<10) return 0;
+  let bestO=0, bestC=Infinity;
+  for(let o=-0.5;o<=0.5;o+=0.01){
+    let c=0;
+    for(const m of v){ const d=(m+o)-Math.round(m+o); c+=d*d; }
+    if(c<bestC){ bestC=c; bestO=o; }
+  }
+  return bestO;
+}
+
+function segment(frames, offset){
+  const dt = HOP/AR, minFrames = Math.round((MIN_NOTE_MS/1000)/dt);
+  const thr = SPLIT_CENTS/100;
+  const notes=[];
+  let cur=null, gap=0, dev=0, devStart=-1;
+
+  const close=(endIdx)=>{
+    if(!cur) return;
+    const arr=cur.vals.slice().sort((a,b)=>a-b);
+    if(cur.vals.length>=minFrames){
+      const e=frames[Math.max(0,Math.min(frames.length-1,endIdx))];
+      notes.push({ start:cur.t0, end:e.t, midi:Math.round(arr[arr.length>>1]+offset) });
+    }
+    cur=null; dev=0; devStart=-1;
+  };
+
+  for(let i=0;i<frames.length;i++){
+    const f=frames[i];
+    if(!f.voiced){
+      gap++;
+      if(cur && gap>=2) close(i-gap+1);
+      continue;
+    }
+    gap=0;
+    if(!cur){ cur={ t0:f.t, vals:[f.m] }; dev=0; devStart=-1; continue; }
+    const tail=cur.vals.slice(-8);
+    const ref=tail.reduce((a,b)=>a+b,0)/tail.length;
+    if(Math.abs(f.m-ref)>thr){
+      if(devStart<0){ devStart=i; dev=0; }
+      dev++;
+      if(dev>=SPLIT_FRAMES){
+        const ds=devStart;
+        close(ds);
+        cur={ t0:frames[ds].t, vals:frames.slice(ds,i+1).filter(x=>x.voiced).map(x=>x.m) };
+        dev=0; devStart=-1;
+      }
+    } else { dev=0; devStart=-1; cur.vals.push(f.m); }
+  }
+  if(cur && frames.length) close(frames.length-1);
+  return notes;
+}
+
+/* ---------- tempo + quantization ---------- */
+function fitTempo(notes){
+  const fallback={ bpm:Number($("bpm").value)||90, t0:notes.length?notes[0].start:0 };
+  if(notes.length<3) return fallback;
+
+  // Every sub-multiple of the true tempo fits the grid equally well, so a blind
+  // search is degenerate. Bootstrap from the median inter-onset interval, which
+  // is a direct estimate of the beat (or a simple multiple of it).
+  const ioi=[];
+  for(let i=1;i<notes.length;i++){ const d=notes[i].start-notes[i-1].start; if(d>0.06) ioi.push(d); }
+  if(!ioi.length) return fallback;
+  ioi.sort((a,b)=>a-b);
+  const med=ioi[ioi.length>>1];
+
+  let base=0, bestDist=Infinity;
+  for(const mult of [0.25,0.5,1,2,4]){
+    const bpm=60/(med*mult);
+    if(bpm<55||bpm>190) continue;
+    const d=Math.abs(Math.log2(bpm/105));
+    if(d<bestDist){ bestDist=d; base=bpm; }
+  }
+  if(!base) base=Math.max(55,Math.min(190,60/med));
+
+  let best={cost:Infinity,bpm:base,t0:notes[0].start};
+  for(let bpm=base*0.88; bpm<=base*1.12; bpm+=0.5){
+    const step=60/bpm/S.grid;
+    for(let p=0;p<24;p++){
+      const t0=notes[0].start-p*step/24;
+      let cost=0;
+      for(const n of notes){ const u=(n.start-t0)/step, d=u-Math.round(u); cost+=d*d; }
+      if(cost<best.cost) best={cost:cost/notes.length,bpm,t0};
+    }
+  }
+  return best;
+}
+
+function quantize(notes, bpm, t0){
+  const beat=60/bpm, step=beat/S.grid;
+  const out=[];
+  for(const n of notes){
+    let s=Math.round((n.start-t0)/step);
+    let e=Math.round((n.end-t0)/step);
+    if(e<=s) e=s+1;
+    out.push({ startU:s, endU:e, midi:n.midi, tStart:n.start, tEnd:n.end });
+  }
+  for(let i=1;i<out.length;i++){
+    if(out[i].startU<out[i-1].endU) out[i-1].endU=out[i].startU;   // rounding overlap
+    // absorb sub-grid gaps: whistled notes are released early, and writing that
+    // release as a rest litters the score with 16th rests nobody played.
+    else if(out[i].startU-out[i-1].endU<=1) out[i-1].endU=out[i].startU;
+  }
+  if(out.length){
+    const L=out[out.length-1], len=L.endU-L.startU;
+    L.endU=L.startU+Math.max(1,Math.round(len/S.grid)*S.grid||len); // tidy the final note
+  }
+  return out.filter(n=>n.endU>n.startU);
+}
+
+/* ---------- naming / export ---------- */
+const NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const nameOf = m => NAMES[((m%12)+12)%12] + (Math.floor(m/12)-1);
+
+function toAbc(qnotes,bpm){
+  const unitsPerEighth = S.grid/2;   // note length unit is 1/8
+  const lenStr = u => {
+    const e=u/unitsPerEighth;
+    if(e===1) return "";
+    if(Number.isInteger(e)) return String(e);
+    const den = unitsPerEighth/ gcd(u,unitsPerEighth);
+    const num = u / gcd(u,unitsPerEighth);
+    return num+"/"+den;
+  };
+  const abcNote = m => {
+    const pc=((m%12)+12)%12, oct=Math.floor(m/12)-1;
+    const letter="CCDDEFFGGAAB"[pc], sharp="_#_#__#_#_#_"[pc]==="#";
+    let s = sharp ? "^" : "";
+    if(oct>=5){ s += letter.toLowerCase(); for(let i=5;i<oct;i++) s+="'"; }
+    else { s += letter; for(let i=oct;i<4;i++) s+=","; }
+    return s;
+  };
+  let body="", cursor=qnotes.length?qnotes[0].startU:0, count=0;
+  for(const n of qnotes){
+    if(n.startU>cursor) body += "z"+lenStr(n.startU-cursor)+" ";
+    body += abcNote(n.midi+S.octave)+lenStr(n.endU-n.startU)+" ";
+    cursor=n.endU;
+    if(++count%8===0) body+="\n";
+  }
+  return `X:1\nT:Whistled melody\nM:4/4\nL:1/8\nQ:1/4=${Math.round(bpm)}\nK:C\n${body.trim()}\n`;
+}
+function gcd(a,b){ while(b){ [a,b]=[b,a%b]; } return a||1; }
+
+function buildMidi(qnotes,bpm){
+  const TPQ=480, bytes=[];
+  const push=(...b)=>bytes.push(...b);
+  const vlq=v=>{ const s=[v&0x7f]; v>>=7; while(v){ s.unshift((v&0x7f)|0x80); v>>=7; } return s; };
+  const str=s=>[...s].map(c=>c.charCodeAt(0));
+
+  const track=[];
+  const usPerQ=Math.round(60000000/bpm);
+  track.push(...vlq(0),0xFF,0x51,0x03,(usPerQ>>16)&255,(usPerQ>>8)&255,usPerQ&255);
+
+  const ev=[];
+  for(const n of qnotes){
+    const on=Math.round(n.startU*TPQ/S.grid), off=Math.round(n.endU*TPQ/S.grid);
+    const p=Math.max(0,Math.min(127,n.midi+S.octave));
+    ev.push({t:on,d:[0x90,p,90]}, {t:off,d:[0x80,p,0]});
+  }
+  ev.sort((a,b)=>a.t-b.t || (a.d[0]&0xf0)-(b.d[0]&0xf0));
+  let last=0;
+  for(const e of ev){ track.push(...vlq(e.t-last),...e.d); last=e.t; }
+  track.push(...vlq(0),0xFF,0x2F,0x00);
+
+  push(...str("MThd"),0,0,0,6,0,0,0,1,(TPQ>>8)&255,TPQ&255);
+  push(...str("MTrk"),(track.length>>24)&255,(track.length>>16)&255,(track.length>>8)&255,track.length&255);
+  push(...track);
+  return new Uint8Array(bytes);
+}
+
+function encodeWav(x,sr){
+  const buf=new ArrayBuffer(44+x.length*2), v=new DataView(buf);
+  const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4,36+x.length*2,true); w(8,"WAVE"); w(12,"fmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  w(36,"data"); v.setUint32(40,x.length*2,true);
+  for(let i=0;i<x.length;i++){ const s=Math.max(-1,Math.min(1,x[i])); v.setInt16(44+i*2, s<0?s*0x8000:s*0x7FFF, true); }
+  return new Uint8Array(buf);
+}
+function download(bytes,name,mime){
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+  const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+/* ---------- drawing ---------- */
+let view={ frames:[], qnotes:[], bpm:90, t0:0, live:[], dur:0 };
+
+function fitCanvas(){
+  const r=canvas.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+window.addEventListener("resize",fitCanvas);
+
+function draw(){
+  const W=canvas.getBoundingClientRect().width, H=canvas.getBoundingClientRect().height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#F7F8FA"; ctx.fillRect(0,0,W,H);
+
+  const pts = view.frames.length ? view.frames.filter(f=>f.voiced) : view.live;
+  if(!pts.length){
+    ctx.fillStyle="#8C99A5"; ctx.font='12px "IBM Plex Mono",monospace';
+    ctx.fillText("pitch trace appears here while you record", 12, H/2);
+    return;
+  }
+
+  const ms=pts.map(p=>p.m);
+  let lo=Math.min(...ms)-1.5, hi=Math.max(...ms)+1.5;
+  if(hi-lo<8){ const c=(hi+lo)/2; lo=c-4; hi=c+4; }
+  const tMax = view.dur || (pts[pts.length-1].t+0.5);
+  const tMin = view.frames.length ? 0 : Math.max(0,tMax-8);
+  const X=t=>((t-tMin)/(tMax-tMin))*(W-8)+4;
+  const Y=m=>H-8-((m-lo)/(hi-lo))*(H-16);
+
+  // semitone grid, octave lines emphasised
+  ctx.lineWidth=1;
+  for(let m=Math.ceil(lo);m<=hi;m++){
+    const isC = ((m%12)+12)%12===0;
+    ctx.strokeStyle = isC ? "#A8B4C0" : "#DDE3E9";
+    ctx.beginPath(); ctx.moveTo(0,Y(m)+.5); ctx.lineTo(W,Y(m)+.5); ctx.stroke();
+    if(isC){
+      ctx.fillStyle="#8C99A5"; ctx.font='9px "IBM Plex Mono",monospace';
+      ctx.fillText(nameOf(m+S.octave),3,Y(m)-3);
+    }
+  }
+  // beat grid
+  if(view.frames.length && view.bpm){
+    const beat=60/view.bpm;
+    ctx.strokeStyle="#E4E9EE";
+    for(let t=view.t0;t<tMax;t+=beat){
+      if(t<tMin) continue;
+      ctx.beginPath(); ctx.moveTo(X(t)+.5,0); ctx.lineTo(X(t)+.5,H); ctx.stroke();
+    }
+  }
+  // quantized notes
+  const step=60/view.bpm/S.grid;
+  ctx.fillStyle="rgba(27,127,121,.28)"; ctx.strokeStyle="#1B7F79"; ctx.lineWidth=1.5;
+  for(const n of view.qnotes){
+    const x1=X(view.t0+n.startU*step), x2=X(view.t0+n.endU*step), y=Y(n.midi);
+    ctx.fillRect(x1,y-5,Math.max(2,x2-x1),10);
+    ctx.beginPath(); ctx.moveTo(x1,y+.5); ctx.lineTo(x2,y+.5); ctx.stroke();
+  }
+  // raw pitch trace
+  ctx.strokeStyle="#D6336C"; ctx.lineWidth=1.75; ctx.lineJoin="round";
+  ctx.beginPath();
+  let pen=false, prevT=-9;
+  for(const p of pts){
+    if(!pen || p.t-prevT>0.06){ ctx.moveTo(X(p.t),Y(p.m)); pen=true; }
+    else ctx.lineTo(X(p.t),Y(p.m));
+    prevT=p.t;
+  }
+  ctx.stroke();
+}
+
+/* ---------- recording ---------- */
+let audioCtx=null, stream=null, proc=null, chunks=[], nativeSR=48000;
+let recording=false, liveRAF=0, analyser=null, liveBuf=null, startedAt=0, countInSec=0;
+
+recordBtn.addEventListener("click", ()=>{ recording ? stop() : start(); });
+
+async function start(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio:{
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1
+    }});
+  }catch(e){
+    const r=micBlockReason();
+    banner.textContent = r ? MSG[r]
+      : (e.name==="NotAllowedError"
+          ? "Microphone permission was denied. Tap the icon left of the address bar, open Permissions, and allow the microphone."
+          : e.name==="NotFoundError"
+            ? "No microphone found on this device."
+            : "Could not open the microphone: "+e.name+" "+e.message);
+    banner.classList.add("show"); return;
+  }
+  banner.classList.remove("show");
+  audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  await audioCtx.resume();
+  nativeSR = audioCtx.sampleRate;
+
+  const src=audioCtx.createMediaStreamSource(stream);
+  analyser=audioCtx.createAnalyser(); analyser.fftSize=4096; analyser.smoothingTimeConstant=0;
+  liveBuf=new Float32Array(analyser.frequencyBinCount);
+  src.connect(analyser);
+
+  chunks=[];
+  proc=audioCtx.createScriptProcessor(4096,1,1);
+  proc.onaudioprocess = e => { if(recording) chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  src.connect(proc);
+  const mute=audioCtx.createGain(); mute.gain.value=0; proc.connect(mute); mute.connect(audioCtx.destination);
+
+  const bpm=Number($("bpm").value)||90, bars=Number($("countin").value)||0;
+  const beat=60/bpm;
+  countInSec = S.timing==="click" ? bars*4*beat : 0;
+
+  view={ frames:[], qnotes:[], bpm, t0:0, live:[], dur:0 };
+  noteListEl.classList.add("empty"); abcEl.classList.add("empty");
+  dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=true;
+
+  const t = audioCtx.currentTime + 0.15;
+  if(S.timing==="click"){
+    const total = bars*4 + 4*60;               // click through the take, capped generously
+    for(let i=0;i<total;i++) click(t+i*beat, i%4===0);
+  }
+  startedAt = t + countInSec;
+  recording = true;
+  recordBtn.dataset.state = countInSec>0 ? "counting" : "recording";
+  recordBtn.textContent="Stop";
+  liveLoop();
+}
+
+/* click sits at 170/340 Hz, below the analysis band, so bleed from the speaker is ignored */
+function click(when, accent){
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type="sine"; o.frequency.value=accent?340:170;
+  g.gain.setValueAtTime(0.0001,when);
+  g.gain.exponentialRampToValueAtTime(accent?0.5:0.28,when+0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001,when+0.06);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(when); o.stop(when+0.08);
+}
+
+function liveLoop(){
+  if(!recording) return;
+  const el=audioCtx.currentTime-startedAt;
+  if(el<0){
+    statusL.textContent="Count-in"; statusR.textContent=Math.ceil(-el)+"…";
+    if(recordBtn.dataset.state!=="counting") recordBtn.dataset.state="counting";
+  } else {
+    if(recordBtn.dataset.state!=="recording") recordBtn.dataset.state="recording";
+    statusL.textContent="Recording"; statusR.textContent=el.toFixed(1)+" s";
+    analyser.getFloatFrequencyData(liveBuf);
+    const [fLo,fHi]=BAND[S.source], N=analyser.fftSize;
+    const kLo=Math.floor(fLo*N/nativeSR), kHi=Math.min(liveBuf.length-1,Math.ceil(fHi*N/nativeSR));
+    let kp=-1,best=-Infinity;
+    for(let k=kLo;k<=kHi;k++) if(liveBuf[k]>best){ best=liveBuf[k]; kp=k; }
+    if(kp>0 && best>-72){
+      const f=kp*nativeSR/N;
+      view.live.push({ t:el, m:69+12*Math.log2(f/440), voiced:true });
+      if(view.live.length>2000) view.live.shift();
+      view.dur=el+0.2;
+      draw();
+    }
+  }
+  liveRAF=requestAnimationFrame(liveLoop);
+}
+
+async function stop(){
+  recording=false; cancelAnimationFrame(liveRAF);
+  recordBtn.dataset.state="idle"; recordBtn.textContent="Start recording"; recordBtn.disabled=true;
+  statusL.textContent="Analyzing…"; statusR.textContent="";
+
+  try{ proc.disconnect(); }catch(e){}
+  stream.getTracks().forEach(t=>t.stop());
+
+  let len=0; for(const c of chunks) len+=c.length;
+  const raw=new Float32Array(len); let o=0;
+  for(const c of chunks){ raw.set(c,o); o+=c.length; }
+  const skip=Math.floor(countInSec*nativeSR);
+  const take=raw.subarray(Math.min(skip,raw.length));
+  await audioCtx.close();
+
+  if(take.length < nativeSR*0.4){
+    statusL.textContent="Too short — nothing to analyze."; recordBtn.disabled=false; return;
+  }
+  setTimeout(()=>analyze(take),30);
+}
+
+async function analyze(take){
+  // resample to a fixed analysis rate using the browser's own resampler
+  const tmp=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.ceil(take.length*AR/nativeSR),AR);
+  const srcBuf=tmp.createBuffer(1,take.length,nativeSR);
+  srcBuf.copyToChannel(take,0);
+  const node=tmp.createBufferSource(); node.buffer=srcBuf; node.connect(tmp.destination); node.start();
+  const rendered=await tmp.startRendering();
+  const x=rendered.getChannelData(0);
+
+  const frames = voice(trackPitch(x,AR,S.source));
+  const off = tuningOffset(frames);
+  const notes = segment(frames,off);
+
+  if(!notes.length){
+    statusL.textContent="No pitched sound found. Try whistling louder, or switch source mode.";
+    view={frames,qnotes:[],bpm:view.bpm,t0:0,live:[],dur:x.length/AR};
+    draw(); recordBtn.disabled=false; return;
+  }
+
+  let bpm, t0;
+  if(S.timing==="click"){ bpm=Number($("bpm").value)||90; t0=0; }
+  else { const fit=fitTempo(notes); bpm=fit.bpm; t0=fit.t0; }
+
+  const q=quantize(notes,bpm,t0);
+  view={ frames, qnotes:q, bpm, t0, live:[], dur:x.length/AR };
+  draw();
+
+  const cents=Math.round(-off*100);
+  statusL.textContent = (S.timing==="click"?"Locked to click":"Fitted tempo")+" · "+Math.round(bpm)+" BPM";
+  statusR.textContent = q.length+" notes · tuning "+(cents>=0?"+":"")+cents+"¢";
+
+  const step=60/bpm/S.grid;
+  const lines=q.map((n,i)=>
+    String(i+1).padStart(3," ")+"  "+
+    nameOf(n.midi+S.octave).padEnd(5," ")+
+    (n.startU/S.grid).toFixed(2).padStart(7," ")+" beat  "+
+    ((n.endU-n.startU)/S.grid).toFixed(2).padStart(5," ")+" beats  "+
+    (n.tStart).toFixed(2).padStart(6," ")+"s"
+  );
+  noteListEl.textContent="  #  note    onset          length      raw\n"+lines.join("\n");
+  noteListEl.classList.remove("empty");
+  abcEl.textContent=toAbc(q,bpm); abcEl.classList.remove("empty");
+
+  const midi=buildMidi(q,bpm), wav=encodeWav(x,AR);
+  dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=false;
+  dlMidiBtn.onclick=()=>download(midi,"whistle.mid","audio/midi");
+  dlWavBtn.onclick=()=>download(wav,"whistle.wav","audio/wav");
+  copyAbcBtn.onclick=async()=>{
+    try{ await navigator.clipboard.writeText(abcEl.textContent); copyAbcBtn.textContent="Copied"; }
+    catch(e){ copyAbcBtn.textContent="Select it manually"; }
+    setTimeout(()=>copyAbcBtn.textContent="Copy ABC",1600);
+  };
+  recordBtn.disabled=false;
+}
+
+fitCanvas();
+</script>
+</body>
+</html>
