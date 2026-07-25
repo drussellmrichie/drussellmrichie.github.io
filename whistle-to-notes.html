@@ -198,6 +198,7 @@
   <h2>Notes</h2>
   <pre class="out empty" id="noteList">Nothing recorded yet. Set a tempo, tap Start recording, whistle after the count-in.</pre>
   <div class="row">
+    <button id="playBack" disabled>Play notes</button>
     <button id="dlMidi" disabled>Download MIDI</button>
     <button id="dlWav" disabled>Download recording</button>
   </div>
@@ -222,7 +223,7 @@ const $ = id => document.getElementById(id);
 const recordBtn=$("record"), statusL=$("statusLeft"), statusR=$("statusRight");
 const canvas=$("scope"), ctx=canvas.getContext("2d");
 const noteListEl=$("noteList"), abcEl=$("abcOut"), banner=$("banner");
-const dlMidiBtn=$("dlMidi"), dlWavBtn=$("dlWav"), copyAbcBtn=$("copyAbc");
+const dlMidiBtn=$("dlMidi"), dlWavBtn=$("dlWav"), copyAbcBtn=$("copyAbc"), playBtn=$("playBack");
 
 /* ---------- settings ---------- */
 const S = { source:"whistle", timing:"click", grid:2, octave:-12 };
@@ -618,7 +619,7 @@ function draw(){
     }
   }
   // quantized notes
-  const step=60/view.bpm/S.grid;
+  const step=view.step||60/view.bpm/S.grid;
   ctx.fillStyle="rgba(27,127,121,.28)"; ctx.strokeStyle="#1B7F79"; ctx.lineWidth=1.5;
   for(const n of view.qnotes){
     const x1=X(view.t0+n.startU*step), x2=X(view.t0+n.endU*step), y=Y(n.midi);
@@ -635,6 +636,62 @@ function draw(){
     prevT=p.t;
   }
   ctx.stroke();
+
+  // playhead during playback
+  if(view.playhead!==undefined){
+    const x=X(view.playhead);
+    ctx.strokeStyle="#B45309"; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,H); ctx.stroke();
+  }
+}
+
+/* ---------- playback of the transcription ---------- */
+let playCtx=null, playRAF=0, playing=false, playT0=0, playEnd=0, playStep=0;
+
+playBtn.addEventListener("click", ()=>{ playing ? stopPlayback() : startPlayback(); });
+
+function stopPlayback(){
+  playing=false; cancelAnimationFrame(playRAF);
+  if(playCtx){ playCtx.close().catch(()=>{}); playCtx=null; }
+  playBtn.textContent="Play notes";
+  delete view.playhead;
+  draw();
+}
+
+function startPlayback(){
+  if(!view.qnotes.length) return;
+  playCtx=new (window.AudioContext||window.webkitAudioContext)();
+  // the grid setting may have changed since analysis; view.step was frozen then
+  const step=view.step;
+  const master=playCtx.createGain();
+  master.gain.value=0.9; master.connect(playCtx.destination);
+  const t=playCtx.currentTime+0.1;
+  playEnd=t;
+  for(const n of view.qnotes){
+    const on=t+n.startU*step, off=t+n.endU*step;
+    const f=440*Math.pow(2,(n.midi+S.octave-69)/12);
+    const o=playCtx.createOscillator(), g=playCtx.createGain();
+    o.type="triangle"; o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,on);
+    g.gain.exponentialRampToValueAtTime(0.32,on+0.012);
+    const rel=Math.max(on+0.02, off-0.04);
+    g.gain.setValueAtTime(0.32,rel);
+    g.gain.exponentialRampToValueAtTime(0.0001,off);
+    o.connect(g); g.connect(master);
+    o.start(on); o.stop(off+0.02);
+    if(off>playEnd) playEnd=off;
+  }
+  playing=true; playT0=t; playStep=step;
+  playBtn.textContent="Stop playback";
+  playLoop();
+}
+
+function playLoop(){
+  if(!playing) return;
+  if(playCtx.currentTime>playEnd+0.05){ stopPlayback(); return; }
+  view.playhead = view.t0 + Math.max(0, playCtx.currentTime-playT0);
+  draw();
+  playRAF=requestAnimationFrame(playLoop);
 }
 
 /* ---------- recording ---------- */
@@ -678,9 +735,10 @@ async function start(){
   const beat=60/bpm;
   countInSec = S.timing==="click" ? bars*4*beat : 0;
 
+  stopPlayback();
   view={ frames:[], qnotes:[], bpm, t0:0, live:[], dur:0 };
   noteListEl.classList.add("empty"); abcEl.classList.add("empty");
-  dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=true;
+  dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=playBtn.disabled=true;
 
   const t = audioCtx.currentTime + 0.15;
   if(S.timing==="click"){
@@ -775,7 +833,7 @@ async function analyze(take){
   else { const fit=fitTempo(notes); bpm=fit.bpm; t0=fit.t0; }
 
   const q=quantize(notes,bpm,t0);
-  view={ frames, qnotes:q, bpm, t0, live:[], dur:x.length/AR };
+  view={ frames, qnotes:q, bpm, t0, live:[], dur:x.length/AR, step:60/bpm/S.grid };
   draw();
 
   const cents=Math.round(-off*100);
@@ -795,7 +853,7 @@ async function analyze(take){
   abcEl.textContent=toAbc(q,bpm); abcEl.classList.remove("empty");
 
   const midi=buildMidi(q,bpm), wav=encodeWav(x,AR);
-  dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=false;
+  dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=playBtn.disabled=false;
   dlMidiBtn.onclick=()=>download(midi,"whistle.mid","audio/midi");
   dlWavBtn.onclick=()=>download(wav,"whistle.wav","audio/wav");
   copyAbcBtn.onclick=async()=>{
