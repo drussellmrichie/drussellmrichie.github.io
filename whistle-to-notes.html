@@ -198,7 +198,7 @@
   <h2>Notes</h2>
   <pre class="out empty" id="noteList">Nothing recorded yet. Set a tempo, tap Start recording, whistle after the count-in.</pre>
   <div class="row">
-    <button id="playBack" disabled>Play notes</button>
+    <button id="playBack" disabled>Play MIDI</button>
     <button id="dlMidi" disabled>Download MIDI</button>
     <button id="dlWav" disabled>Download recording</button>
   </div>
@@ -645,44 +645,90 @@ function draw(){
   }
 }
 
-/* ---------- playback of the transcription ---------- */
-let playCtx=null, playRAF=0, playing=false, playT0=0, playEnd=0, playStep=0;
+/* ---------- MIDI playback ---------- */
+/* The play button renders the exact bytes that "Download MIDI" saves: the SMF
+   is parsed back into events and scheduled through Web Audio, so any bug in
+   the file itself is audible here rather than discovered in a DAW later. */
+let playCtx=null, playRAF=0, playing=false, playT0=0, playEnd=0, lastMidi=null;
 
 playBtn.addEventListener("click", ()=>{ playing ? stopPlayback() : startPlayback(); });
 
 function stopPlayback(){
   playing=false; cancelAnimationFrame(playRAF);
   if(playCtx){ playCtx.close().catch(()=>{}); playCtx=null; }
-  playBtn.textContent="Play notes";
+  playBtn.textContent="Play MIDI";
   delete view.playhead;
   draw();
 }
 
+/* minimal SMF reader: note on/off + tempo, ticks converted to seconds */
+function parseMidi(bytes){
+  const d=bytes; let p=0;
+  const rd=n=>{ let v=0; while(n--) v=(v*256)+d[p++]; return v; };
+  const vlq=()=>{ let v=0,b; do{ b=d[p++]; v=(v<<7)|(b&0x7f); }while(b&0x80); return v; };
+  if(rd(4)!==0x4D546864) return null;            // "MThd"
+  rd(4); rd(2); const nTracks=rd(2), tpq=rd(2);
+  const ev=[];
+  for(let tr=0;tr<nTracks && p<d.length;tr++){
+    if(rd(4)!==0x4D54726B) break;                // "MTrk"
+    const end=p+rd(4);
+    let t=0, st=0;
+    while(p<end){
+      t+=vlq();
+      if(d[p]&0x80) st=d[p++];
+      if(st===0xFF){ const type=d[p++], len=vlq();
+        if(type===0x51 && len===3) ev.push({t,tempo:(d[p]<<16)|(d[p+1]<<8)|d[p+2]});
+        p+=len;
+      } else if(st===0xF0||st===0xF7){ p+=vlq(); }
+      else { const hi=st&0xF0, a=d[p++], b=(hi===0xC0||hi===0xD0)?0:d[p++];
+        if(hi===0x90) ev.push({t,note:a,on:b>0});
+        else if(hi===0x80) ev.push({t,note:a,on:false});
+      }
+    }
+    p=end;
+  }
+  ev.sort((a,b)=>a.t-b.t);
+  let usPerQ=500000, lastT=0, lastS=0;
+  const notes=[], open={};
+  for(const e of ev){
+    const s=lastS+(e.t-lastT)*(usPerQ/1e6)/tpq;
+    lastT=e.t; lastS=s;
+    if(e.tempo){ usPerQ=e.tempo; continue; }
+    if(e.on) (open[e.note]=open[e.note]||[]).push(s);
+    else if(open[e.note] && open[e.note].length)
+      notes.push({ t:open[e.note].shift(), end:s, midi:e.note });
+  }
+  return notes;
+}
+
 function startPlayback(){
-  if(!view.qnotes.length) return;
+  const notes = lastMidi && parseMidi(lastMidi);
+  if(!notes || !notes.length) return;
   playCtx=new (window.AudioContext||window.webkitAudioContext)();
-  // the grid setting may have changed since analysis; view.step was frozen then
-  const step=view.step;
   const master=playCtx.createGain();
   master.gain.value=0.9; master.connect(playCtx.destination);
   const t=playCtx.currentTime+0.1;
   playEnd=t;
-  for(const n of view.qnotes){
-    const on=t+n.startU*step, off=t+n.endU*step;
-    const f=440*Math.pow(2,(n.midi+S.octave-69)/12);
-    const o=playCtx.createOscillator(), g=playCtx.createGain();
-    o.type="triangle"; o.frequency.value=f;
+  for(const n of notes){
+    const on=t+n.t, off=t+n.end;
+    const f=440*Math.pow(2,(n.midi-69)/12);
+    // plucky two-partial voice: attack, decay to a sustain, release into the note end
+    const g=playCtx.createGain();
+    const decayT=on+Math.min(0.25, Math.max(0.05,(off-on)*0.5));
     g.gain.setValueAtTime(0.0001,on);
-    g.gain.exponentialRampToValueAtTime(0.32,on+0.012);
-    const rel=Math.max(on+0.02, off-0.04);
-    g.gain.setValueAtTime(0.32,rel);
+    g.gain.exponentialRampToValueAtTime(0.34,on+0.008);
+    g.gain.exponentialRampToValueAtTime(0.12,decayT);
     g.gain.exponentialRampToValueAtTime(0.0001,off);
-    o.connect(g); g.connect(master);
-    o.start(on); o.stop(off+0.02);
+    const o1=playCtx.createOscillator(); o1.type="triangle"; o1.frequency.value=f;
+    const o2=playCtx.createOscillator(); o2.type="sine"; o2.frequency.value=f*2;
+    const g2=playCtx.createGain(); g2.gain.value=0.25;
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+    o1.start(on); o1.stop(off+0.03);
+    o2.start(on); o2.stop(off+0.03);
     if(off>playEnd) playEnd=off;
   }
-  playing=true; playT0=t; playStep=step;
-  playBtn.textContent="Stop playback";
+  playing=true; playT0=t;
+  playBtn.textContent="Stop";
   playLoop();
 }
 
@@ -853,6 +899,7 @@ async function analyze(take){
   abcEl.textContent=toAbc(q,bpm); abcEl.classList.remove("empty");
 
   const midi=buildMidi(q,bpm), wav=encodeWav(x,AR);
+  lastMidi=midi;
   dlMidiBtn.disabled=dlWavBtn.disabled=copyAbcBtn.disabled=playBtn.disabled=false;
   dlMidiBtn.onclick=()=>download(midi,"whistle.mid","audio/midi");
   dlWavBtn.onclick=()=>download(wav,"whistle.wav","audio/wav");
