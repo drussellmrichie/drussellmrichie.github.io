@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Russell Richie</title>
+  <meta name="description" content="Russell Richie is Director of Strategy and Impact at the Progress and Poverty Institute, working on property assessment and land value taxation in Philadelphia and Pennsylvania." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Russell Richie" />
+  <meta property="og:description" content="Director of Strategy and Impact, Progress and Poverty Institute. Property assessment and land value taxation in Philadelphia and Pennsylvania." />
+  <meta property="og:url" content="https://drussellmrichie.github.io/" />
+  <meta property="og:image" content="https://drussellmrichie.github.io/images/headshot_resize.jpg" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232a5c3f'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='30' fill='%23fff' text-anchor='middle'%3ERR%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
   <style>
     :root {
       --ink: #1a1a1a;
@@ -12,10 +23,11 @@
       --accent-light: #e8f0eb;
       --border: #ddd;
       --bg: #fafaf8;
+      --card: #fff;
       --max: 720px;
     }
 
-     @media (prefers-color-scheme: dark) {
+    @media (prefers-color-scheme: dark) {
       :root {
         --ink: #e8e6e0;
         --muted: #9a9690;
@@ -23,16 +35,14 @@
         --accent-light: #1a2e22;
         --border: #333;
         --bg: #1a1a18;
+        --card: #222220;
       }
-    
-      header { border-bottom-color: var(--ink); }
-      nav { background: #111110 !important; }
-      nav ul li a { color: #e8e6e0; }
+      .links a:hover, .schedule a:hover { color: #1a1a18 !important; }
     }
     details summary {
       cursor: pointer;
       font-size: 0.78rem;
-      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
       font-weight: 700;
       color: var(--muted);
       margin: 2rem 0 0.75rem;
@@ -41,23 +51,18 @@
       list-style: none;
     }
     details summary::-webkit-details-marker { display: none; }
-    details summary::after {
-      content: ' ▸';
-      font-size: 0.7rem;
-    }
-    details[open] summary::after {
-      content: ' ▾';
-    }
+    details summary::after { content: ' ▸'; font-size: 0.7rem; }
+    details[open] summary::after { content: ' ▾'; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: Georgia, 'Times New Roman', serif;
+      font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
       font-size: 17px; line-height: 1.7;
       color: var(--ink); background: var(--bg);
     }
     a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
     a:hover { text-decoration: none; }
 
-    header { border-bottom: 2px solid var(--ink); padding: 2rem 1.5rem 1.5rem; }
+    header { padding: 2.5rem 1.5rem 1.25rem; }
     header .inner {
       max-width: var(--max); margin: 0 auto;
       display: flex; align-items: flex-start; gap: 2rem;
@@ -67,70 +72,84 @@
       object-fit: cover; flex-shrink: 0; border: 2px solid var(--border);
     }
     header .nameblock h1 { font-size: 2rem; font-weight: normal; letter-spacing: -0.5px; }
-    header .nameblock .title { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
-    header .nameblock .email { font-size: 0.9rem; margin-top: 0.4rem; }
+    header .nameblock .title { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; line-height: 1.5; }
+    header .nameblock .email { font-size: 0.9rem; margin-top: 0.5rem; }
 
-    nav { background: var(--ink); padding: 0 1.5rem; }
-    nav ul { max-width: var(--max); margin: 0 auto; list-style: none; display: flex; }
-    nav ul li a {
-      display: block; color: #fff; text-decoration: none; padding: 0.7rem 1rem;
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      font-size: 0.88rem; letter-spacing: 0.04em; text-transform: uppercase;
-      opacity: 0.8; transition: opacity 0.15s;
+    .schedule { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .schedule a, .links a {
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-size: 0.85rem;
+      padding: 0.35rem 0.8rem; border: 1px solid var(--accent); border-radius: 3px;
+      text-decoration: none; color: var(--accent); transition: background 0.15s, color 0.15s;
     }
-    nav ul li a:hover { opacity: 1; }
+    .schedule a.primary { background: var(--accent); color: #fff; }
+    .schedule a:hover, .links a:hover { background: var(--accent); color: #fff; }
+
+    nav { padding: 0 1.5rem; }
+    nav ul {
+      max-width: var(--max); margin: 0 auto; list-style: none; display: flex; gap: 1.5rem;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    nav ul li a {
+      display: block; color: var(--muted); text-decoration: none; padding: 0.6rem 0;
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.88rem; transition: color 0.15s;
+    }
+    nav ul li a:hover { color: var(--accent); }
 
     main { max-width: var(--max); margin: 0 auto; padding: 3rem 1.5rem 5rem; }
     section { margin-bottom: 3.5rem; }
     section:last-child { margin-bottom: 0; }
 
     h2 {
-      font-size: 1rem; font-family: 'Helvetica Neue', Arial, sans-serif;
-      font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-      color: var(--accent); border-bottom: 1px solid var(--border);
+      font-size: 1.45rem; font-weight: 600; letter-spacing: -0.2px;
+      color: var(--ink); border-bottom: 1px solid var(--border);
       padding-bottom: 0.4rem; margin-bottom: 1.25rem;
     }
     h3 {
-      font-size: 0.78rem; font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem; font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
       font-weight: 700; color: var(--muted); margin: 2rem 0 0.75rem;
       text-transform: uppercase; letter-spacing: 0.06em;
     }
     p { margin-bottom: 1rem; }
     p:last-child { margin-bottom: 0; }
 
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent); border-radius: 3px; padding: 1rem 1.1rem;
+    }
+    .card h4 {
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-size: 0.95rem;
+      font-weight: 700; margin-bottom: 0.4rem; line-height: 1.35;
+    }
+    .card p { font-size: 0.9rem; color: var(--muted); line-height: 1.55; }
+
     .papers { list-style: none; }
     .papers li { padding: 0.85rem 0; border-bottom: 1px solid var(--border); font-size: 0.94rem; }
     .papers li:first-child { border-top: 1px solid var(--border); }
     .papers .venue { color: var(--muted); font-size: 0.88rem; margin-top: 0.15rem; }
-    .papers .tag {
-      display: inline-block; font-size: 0.7rem;
-      font-family: 'Helvetica Neue', Arial, sans-serif;
-      background: var(--accent-light); color: var(--accent); border-radius: 3px;
-      padding: 0.1em 0.45em; margin-left: 0.35em; vertical-align: middle;
-      text-transform: uppercase; letter-spacing: 0.04em;
-    }
 
     .writing { list-style: none; }
     .writing li { padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
     .writing li:first-child { border-top: 1px solid var(--border); }
     .writing .meta {
       font-size: 0.84rem; color: var(--muted);
-      font-family: 'Helvetica Neue', Arial, sans-serif; margin-top: 0.15rem;
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; margin-top: 0.15rem;
     }
     .writing .desc { font-size: 0.91rem; color: var(--muted); margin-top: 0.3rem; }
+    .more {
+      margin-top: 1rem; font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; font-size: 0.88rem;
+    }
 
     .links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-    .links a {
-      font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 0.88rem;
-      padding: 0.35rem 0.8rem; border: 1px solid var(--accent); border-radius: 3px;
-      text-decoration: none; color: var(--accent); transition: background 0.15s, color 0.15s;
-    }
-    .links a:hover { background: var(--accent); color: #fff; }
 
     @media (max-width: 540px) {
       header .inner { flex-direction: column; gap: 1rem; }
       header .nameblock h1 { font-size: 1.6rem; }
       nav ul { flex-wrap: wrap; }
+      nav ul { justify-content: space-between; gap: 0; }
+      nav ul li a { font-size: 0.84rem; }
+      .cards { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -142,10 +161,15 @@
     <div class="nameblock">
       <h1>Russell Richie</h1>
       <div class="title">
-        Director of Strategy and Content, Progress and Poverty Institute<br>
-        Treasurer, 5th Square Advocacy
+        Director of Strategy and Impact, Progress and Poverty Institute<br>
+        Treasurer, 5th Square Advocacy<br>
+        Board member, 5th Square PAC
       </div>
-      <div class="email"><a href="mailto:drussellmrichie@gmail.com">drussellmrichie@gmail.com</a></div>
+      <div class="email"><a href="mailto:rrichie@progressandpovertyinstitute.org">rrichie@progressandpovertyinstitute.org</a></div>
+      <div class="schedule">
+        <a class="primary" href="https://cal.com/russell-richie/coffee">Grab coffee</a>
+        <a href="https://cal.com/russell-richie/video-chat">Video chat</a>
+      </div>
     </div>
   </div>
 </header>
@@ -153,6 +177,7 @@
 <nav>
   <ul>
     <li><a href="#about">About</a></li>
+    <li><a href="#work">Work</a></li>
     <li><a href="#research">Research</a></li>
     <li><a href="#writing">Writing</a></li>
     <li><a href="#connect">Connect</a></li>
@@ -165,31 +190,57 @@
     <h2>About</h2>
     <p>
       I am Director of Strategy and Impact at the
-      <a href="https://schalkenbach.org/">Progress and Poverty Institute</a>,
-      where I lead strategic planning, fundraising, and research in support of
-      land value taxation and Georgist political economy. I also serve as Treasurer
-      of <a href="https://www.5thsqadvocacy.org/">5th Square Advocacy</a>,
-      Philadelphia's urbanist advocacy organization focused on housing, transit,
-      and street safety.
+      <a href="https://progressandpovertyinstitute.org/">Progress and Poverty Institute</a>,
+      where I lead the Institute's research, education, and advocacy on property assessment
+      and land value taxation in Philadelphia and across Pennsylvania. I also serve as Treasurer of
+      <a href="https://www.5thsqadvocacy.org/">5th Square Advocacy</a>, Philadelphia's urbanist
+      advocacy organization focused on housing, transit, and street safety, and on the board of
+      its political action committee, 5th Square PAC.
     </p>
     <p>
-      My research centers on land economics and urban policy — particularly the
-      measurement of land values, and polling and messaging of land value tax. 
-      I bring a computational and empirical lens to these questions, drawing on
-      methods from data science, econometrics, and applied machine learning.
+      My research centers on land economics and urban policy, particularly the measurement of
+      land values and public opinion on land value taxation. I bring a computational and
+      empirical lens to these questions, drawing on methods from data science, econometrics,
+      and applied machine learning.
     </p>
     <p>
-      Before turning to land economics, I spent two decades in cognitive and
-      behavioral science. I was Associate Director of
+      Before turning to land economics, I spent more than a decade in cognitive and behavioral
+      science. I was Associate Director of
       <a href="https://web.sas.upenn.edu/cogsci/">Cognitive Science</a> and
-      <a href="https://mindcore.sas.upenn.edu/">MindCORE</a> at the University
-      of Pennsylvania, preceded by a postdoc in the
+      <a href="https://mindcore.sas.upenn.edu/">MindCORE</a> at the University of Pennsylvania,
+      preceded by a postdoc in the
       <a href="https://web.sas.upenn.edu/cbs-lab/">Computational Behavioral Science Lab</a>
-      at Penn, and a stint as a data scientist at the
+      at Penn and a stint as a data scientist at the
       <a href="https://www.chop.edu/">Children's Hospital of Philadelphia</a>.
-      I received my PhD in Developmental Psychology from the University of Connecticut in 2017.
+      I received my PhD in Developmental Psychology from the University of Connecticut.
     </p>
     <p><a href="files/richie_vita.pdf">Curriculum vitae (PDF)</a></p>
+  </section>
+
+  <section id="work">
+    <h2>Current work</h2>
+    <div class="cards">
+      <div class="card">
+        <h4>Assessment and land value tax in Philadelphia and Pennsylvania</h4>
+        <p>How accurately land is valued, what shifting the property tax toward land would mean
+          for residents, and what the state would need to change to allow it.</p>
+      </div>
+      <div class="card">
+        <h4>Pennsylvania's split-rate cities</h4>
+        <p>Supporting the Pennsylvania cities that tax land more heavily than buildings, and
+          learning from those that have stopped.</p>
+      </div>
+      <div class="card">
+        <h4>Public opinion on land value tax</h4>
+        <p>Survey experiments on how voters respond to land value taxation and which arguments
+          persuade them.</p>
+      </div>
+      <div class="card">
+        <h4>A network of land researchers</h4>
+        <p>Connecting scholars who study land, valuation, and property tax. If that's you,
+          <a href="mailto:rrichie@progressandpovertyinstitute.org">get in touch</a>.</p>
+      </div>
+    </div>
   </section>
 
   <section id="research">
@@ -200,18 +251,19 @@
 
       <li>
         <div>
-          <strong>Richie, R.</strong> (under review). Land values can be estimated more accurately
+          <strong>Richie, R.</strong> Land values can be estimated more accurately
           than property values in cities with spatially smooth land value gradients.
           <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5259481">Preprint (SSRN).</a>
-          <span class="tag">Accepted · RSAI 2025</span>
         </div>
+        <div class="venue">Working paper.</div>
       </li>
 
       <li>
         <div>
-          <strong>Richie, R.</strong>, Miller, G., Hoskins, S., Faas, J. (in prep).
-          Challenges and opportunities in messaging land value tax.
+          <strong>Richie, R.</strong>, Miller, G., Hoskins, S., &amp; Faass, J.
+          Public acceptability of land value taxation: Evidence from a national message test.
         </div>
+        <div class="venue">Working paper.</div>
       </li>
 
       <li>
@@ -227,118 +279,119 @@
     <details>
       <summary>Cognitive &amp; Behavioral Science</summary>
       <ul class="papers">
-  
+
         <li>
           <div>Han, S., <strong>Richie, R.</strong>, Shi, L., Tsui, F.R. (2024). <a href="https://ieeexplore.ieee.org/document/10597426">Automated Matchmaking of Researcher Biosketches and Funder Requests for Proposals using Deep Neural Networks.</a></div>
           <div class="venue"><em>IEEE Access</em>, 12, 98096–98106.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, Ajmal, N.*, &amp; Hebart, M. (2024). <a href="https://escholarship.org/content/qt87n5h98z/qt87n5h98z_noSplash_f3c73245b47ae30262952007f900f4b2.pdf">Unrealized promise of joint modeling of choice and reaction time in improving representation learning.</a> *Student collaborator.</div>
           <div class="venue"><em>46th Annual Meeting of the Cognitive Science Society.</em></div>
         </li>
-  
+
         <li>
           <div>He, L.*, <strong>Richie, R.*</strong>, &amp; Bhatia, S. (2024). <a href="https://awspntest.apa.org/doiLanding?doi=10.1037%2Fxge0001558">Limitations to optimal search in naturalistic active learning.</a> *Equal contribution.</div>
           <div class="venue"><em>Journal of Experimental Psychology: General</em>, 153(5), 1165–1188.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.*</strong>, Ruiz, V.*, Han, S., Shi, L., Tsui, F.R. (2023). <a href="https://academic.oup.com/jamia/advance-article/doi/10.1093/jamia/ocad046/7099518">Extracting social determinants of health events with transformer-based multitask, multilabel named entity recognition.</a> *Equal contribution.</div>
           <div class="venue"><em>Journal of the American Medical Informatics Association.</em></div>
         </li>
-  
+
         <li>
           <div>Han, S., Shi, L., <strong>Richie, R.</strong>, Tsui, F.R. (2022). <a href="https://www.sciencedirect.com/science/article/pii/S0020025522011537">Building Siamese attention-augmented-recurrent convolutional neural networks for document similarity scoring.</a></div>
           <div class="venue"><em>Information Sciences</em>, 615, 90–102.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, Aka, A., &amp; Bhatia, S. (2022). <a href="https://psycnet.apa.org/record/2023-06125-001">Free association in bidirectional memory networks.</a></div>
           <div class="venue"><em>Psychological Review.</em></div>
         </li>
-  
+
         <li>
           <div>Bhatia, S., &amp; <strong>Richie, R.</strong> (2022). <a href="https://psyarxiv.com/hs4ra/">Transformer networks of human concept knowledge.</a></div>
           <div class="venue"><em>Psychological Review.</em></div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, Grover, S., Tsui, F.R. (2022). <a href="https://github.com/drussellmrichie/drussellmrichie.github.io/blob/master/files/IAA_ML_BioNLP_2022_camera-ready.pdf">Inter-annotator agreement is not the ceiling of machine learning performance.</a></div>
           <div class="venue"><em>Proceedings of the 21st Workshop on Biomedical Language Processing.</em> ACL.</div>
         </li>
-  
+
         <li>
           <div>Han, S., Zhang, R.F., Shi, L., <strong>Richie, R.</strong>, et al. (2022). <a href="https://www.sciencedirect.com/science/article/pii/S1532046421003130">Classifying social determinants of health from unstructured electronic health records using deep learning-based NLP.</a></div>
           <div class="venue"><em>Journal of Biomedical Informatics</em>, 103984.</div>
         </li>
-  
+
         <li>
           <div>Singh, M.*, <strong>Richie, R.*</strong>, &amp; Bhatia, S. (2022). <a href="https://psyarxiv.com/kb53h/">Representing and predicting everyday behavior.</a> *Equal contribution.</div>
           <div class="venue"><em>Computational Brain &amp; Behavior</em>, 5(1), 1–21.</div>
         </li>
-  
+
         <li>
           <div>Zhao, W.J., <strong>Richie, R.</strong>, &amp; Bhatia, S. (2022). <a href="https://psyarxiv.com/nwxs2">Process and content in decisions from memory.</a></div>
           <div class="venue"><em>Psychological Review</em>, 129(1), 73–106.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, &amp; Bhatia, S. (2022). <a href="https://psyarxiv.com/mc5da/">Knowledge in everyday judgment and decision making: An introduction to the distributed semantics approach.</a></div>
           <div class="venue">In Boyd &amp; Dehghani (Eds.), <em>The Atlas of Language Analysis in Psychology.</em> Guilford Press.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, &amp; Bhatia, S. (2021). <a href="https://psyarxiv.com/5pa9r/">Similarity judgment within and across categories: A comprehensive model comparison.</a></div>
           <div class="venue"><em>Cognitive Science</em>, 45(8), e13030.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, &amp; Verheyen, S. (2020). <a href="https://repub.eur.nl/pub/128988/ICCM2020.pdf">Using cross-validation to select dimensionality in multidimensional scaling.</a></div>
           <div class="venue"><em>ICCM 2020</em> (extended abstract).</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.*</strong>, Hall, M.*, Cho, P.W., &amp; Coppola, M. (2020). <a href="https://psyarxiv.com/pdj9n">Converging evidence: Enhanced conventionalization of gestural referring expressions in richly-connected networks.</a> *Equal contribution.</div>
           <div class="venue"><em>Language Dynamics and Change</em>, 10(2), 259–290.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, White, B., Hout, M.C., &amp; Bhatia, S. (2020). <a href="https://link.springer.com/article/10.3758/s13428-020-01362-y">The spatial arrangement method of measuring similarity can capture high-dimensional, semantic structures.</a></div>
           <div class="venue"><em>Behavior Research Methods</em>, 52, 1906–1928.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, Zou, W., &amp; Bhatia, S. (2019). <a href="http://doi.org/10.1525/collabra.282">Predicting high-level human judgment across diverse behavioral domains.</a></div>
           <div class="venue"><em>Collabra: Psychology</em>, 5(1), 50.</div>
         </li>
-  
+
         <li>
           <div>Bhatia, S., <strong>Richie, R.</strong>, &amp; Zou, W. (2019). <a href="https://www.sas.upenn.edu/~bhatiasu/Bhatia%20et%20al%202019%20COBS.pdf">Distributed semantic representations for modeling human judgment.</a></div>
           <div class="venue"><em>Current Opinion in Behavioral Sciences</em>, 29, 31–36.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong> (2016). <a href="https://benjamins.com/#catalog/journals/ml.11.3.05ric/details">Functionalism in the lexicon: Where is it, and how did it get there?</a></div>
           <div class="venue"><em>The Mental Lexicon</em>, 11(3), 429–466.</div>
         </li>
-  
+
         <li>
           <div><strong>Richie, R.</strong>, Yang, C., &amp; Coppola, M. (2014). <a href="https://russellrichie.files.wordpress.com/2016/10/richie-yang-coppola-topics-final.docx">Modeling the emergence of natural language lexicons in homesign systems.</a></div>
           <div class="venue"><em>Topics in Cognitive Science</em>, 6(1), 183–195.</div>
         </li>
-  
+
         <li>
           <div>Roseberry, S., <strong>Richie, R.</strong>, Hirsh-Pasek, K., Golinkoff, R.M., &amp; Shipley, T. (2011). <a href="https://journals.sagepub.com/doi/full/10.1177/0956797611422074">Babies catch a break: 7- to 9-month-olds track transitional probabilities in continuous dynamic events.</a></div>
           <div class="venue"><em>Psychological Science</em>, 22(11), 1422–1424.</div>
         </li>
-  
+
       </ul>
     </details>
+    <p class="more">For a current list, see my <a href="https://scholar.google.com/citations?user=TvehFh4AAAAJ&hl=en">Google Scholar profile</a>.</p>
   </section>
 
   <section id="writing">
-    <h2>Writing</h2>
+    <h2>Selected writing</h2>
     <ul class="writing">
 
       <li>
@@ -348,9 +401,9 @@
       </li>
 
       <li>
-        <div><a href="https://broadandliberty.com/2026/04/08/russell-richie-philadelphias-job-killing-wage-tax-and-a-better-alternative/">Philadelphia's Job Killing Wage-Tax --  And a Better Alternative</a></div>
+        <div><a href="https://broadandliberty.com/2026/04/08/russell-richie-philadelphias-job-killing-wage-tax-and-a-better-alternative/">Philadelphia's Job-Killing Wage Tax, and a Better Alternative</a></div>
         <div class="meta">Broad &amp; Liberty · April 2026</div>
-        <div class="desc">Summary of a recent analysis by two Harvard economists, which suggests that "[r]eplacing the wage tax with a non-distortionary land value tax would bring 26,000 jobs from the suburbs into Philadelphia. Such gains triple when we allow for productivity agglomeration forces.".</div>
+        <div class="desc">Summary of an analysis by two Harvard economists, which suggests that "[r]eplacing the wage tax with a non-distortionary land value tax would bring 26,000 jobs from the suburbs into Philadelphia. Such gains triple when we allow for productivity agglomeration forces."</div>
       </li>
 
       <li>
@@ -366,17 +419,22 @@
       </li>
 
     </ul>
+    <p class="more">More on <a href="https://progressandpoverty.substack.com/">Progress &amp; Poverty, the Institute's Substack →</a></p>
   </section>
 
   <section id="connect">
     <h2>Connect</h2>
-    <p style="margin-bottom:1rem;">
-      The best way to reach me is by email: <a href="mailto:drussellmrichie@gmail.com">drussellmrichie@gmail.com</a>
+    <p>
+      For work, email me at
+      <a href="mailto:rrichie@progressandpovertyinstitute.org">rrichie@progressandpovertyinstitute.org</a>.
+      My personal address is <a href="mailto:drussellmrichie@gmail.com">drussellmrichie@gmail.com</a>.
     </p>
-    <p style="margin-bottom:1rem;">
-      You can also <a href="https://calendly.com/drussellmrichie/30min">book a meeting directly on my calendar</a>.
+    <p>
+      You can also book time on my calendar:
+      <a href="https://cal.com/russell-richie/coffee">grab coffee</a> or
+      <a href="https://cal.com/russell-richie/video-chat">set up a video chat</a>.
     </p>
-    <div class="links">
+    <div class="links" style="margin-top:1.25rem;">
       <a href="https://www.linkedin.com/in/russellrichie">LinkedIn</a>
       <a href="https://bsky.app/profile/drussellmrichie.bsky.social">Bluesky</a>
       <a href="https://github.com/drussellmrichie">GitHub</a>
